@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "principalId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "provisionDatabricks": {
+      "value": "${PROVISION_DATABRICKS=false}"
+    },
+    "chatModelName": {
+      "value": "${CHAT_MODEL_NAME=gpt-4.1}"
+    },
+    "reasoningModelName": {
+      "value": "${REASONING_MODEL_NAME=gpt-4.1-mini}"
+    },
+    "chatModelCapacity": {
+      "value": "${CHAT_MODEL_CAPACITY=50}"
+    },
+    "reasoningModelCapacity": {
+      "value": "${REASONING_MODEL_CAPACITY=50}"
+    },
+    "databricksHost": {
+      "value": "${DATABRICKS_HOST=}"
+    },
+    "databricksWarehouseId": {
+      "value": "${DATABRICKS_WAREHOUSE_ID=}"
+    },
+    "databricksCatalog": {
+      "value": "${DATABRICKS_CATALOG=contoso_logistics}"
+    },
+    "databricksSchema": {
+      "value": "${DATABRICKS_SCHEMA=operational}"
+    },
+    "fabricWorkspaceId": {
+      "value": "${FABRIC_WORKSPACE_ID=}"
+    },
+    "fabricDataAgentId": {
+      "value": "${FABRIC_DATA_AGENT_ID=}"
+    }
+  }
+}

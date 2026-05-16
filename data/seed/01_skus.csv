@@ -1,0 +1,32 @@
+sku_id,name,category,pack_size,pack_uom,unit_cost_usd,supplier,lead_time_h,is_critical_eight
+BEEF-10-1,Beef patty 10:1 (1.6 oz),protein,80,case,0.42,Prairie Proteins,48,1
+BEEF-4-1,Beef patty 4:1 (4 oz),protein,40,case,1.05,Prairie Proteins,48,1
+BEEF-QP,Quarter-pound patty (premium),protein,40,case,1.18,Plainview Foods,72,0
+CHIX-NUG,"Breaded chicken nugget (4-pc)",protein,100,case,0.85,Prairie Proteins,48,1
+CHIX-MCC,Chicken sandwich patty,protein,60,case,0.62,Prairie Proteins,48,1
+BACON,Hardwood bacon,protein,200,case,0.18,Maplewood Pork Co.,72,0
+SAUSAGE,Pork sausage patty,protein,120,case,0.32,Maplewood Pork Co.,72,0
+EGG-FOLD,Folded egg,protein,144,case,0.28,Plainview Foods,72,0
+BUN-REG,Regular bun,bakery,144,case,0.11,Sunhill Bakery Co.,24,1
+BUN-TRIPLE,Triple-stack bun (3-piece),bakery,120,case,0.21,Sunhill Bakery Co.,24,1
+BUN-QP,Quarter-pound bun,bakery,120,case,0.16,Northstar Bakery,24,0
+BUN-BFAST,Breakfast biscuit / English muffin,bakery,144,case,0.13,Northstar Bakery,24,0
+FRY-SHOE,Shoestring fry,frozen,6,case,8.40,Frostline Frozen,72,1
+FRY-THICK,Thick-cut fry,frozen,6,case,9.10,Cascade Potato Co.,96,0
+HASH-BROWN,Hash brown patty,frozen,240,case,0.16,Frostline Frozen,72,1
+PIE-APPLE,Apple pie (frozen),frozen,48,case,0.32,Frostline Frozen,72,0
+BIB-COLA,BIB syrup — Cola,beverage,4,case,78.00,Crescent Beverages,24,1
+BIB-DIET,BIB syrup — Diet Cola,beverage,4,case,78.00,Crescent Beverages,24,1
+BIB-SPRITE,BIB syrup — Citrus Soda,beverage,4,case,78.00,Crescent Beverages,24,0
+BIB-FANTA,BIB syrup — Orange Soda,beverage,4,case,80.00,Crescent Beverages,24,0
+MILK,1% milk (8 oz),beverage,60,case,0.55,Pearlview Dairy,48,0
+CUP-COLD-12,Cold cup 12 oz,paper,1000,case,0.06,Clearco Cup,48,0
+CUP-COLD-16,Cold cup 16 oz,paper,1000,case,0.07,Clearco Cup,48,1
+CUP-COLD-21,Cold cup 21 oz,paper,600,case,0.09,Clearco Cup,48,0
+CUP-COLD-30,Cold cup 30 oz,paper,500,case,0.12,Clearco Cup,48,0
+CUP-HOT-12,Hot cup 12 oz,paper,1000,case,0.08,Atlas Paper,48,0
+LID-COLD,Cold cup lid (universal),paper,2000,case,0.03,Clearco Cup,48,0
+STRAW,Paper straw,paper,2400,case,0.02,PaperFresh,72,0
+NAPKIN,Napkin (8x9),paper,6000,case,0.01,Forestworks Paper,48,1
+BAG-PAPER,Carryout bag (medium),paper,500,case,0.08,Forestworks Paper,48,0
+WRAPPER,Sandwich wrapper,paper,2000,case,0.02,Atlas Paper,48,0

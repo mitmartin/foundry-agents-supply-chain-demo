@@ -1,0 +1,8 @@
+FROM nginx:alpine
+COPY frontend/dist/ /usr/share/nginx/html/
+# nginx:alpine's entrypoint runs `envsubst` on every file under
+# /etc/nginx/templates/ and emits the result into /etc/nginx/conf.d/.
+# We rely on this so the backend hostname can be injected at runtime.
+COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

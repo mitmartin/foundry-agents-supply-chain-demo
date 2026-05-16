@@ -1,0 +1,3807 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.40.2.10011",
+      "templateHash": "2380501100766585617"
+    }
+  },
+  "parameters": {
+    "environmentName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "metadata": {
+        "description": "Name of the azd environment (used to namespace every resource)."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "eastus2",
+      "minLength": 1,
+      "metadata": {
+        "description": "Azure region for all resources."
+      }
+    },
+    "principalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Principal ID of the human user running `azd up`. Set automatically by azd; used to grant data-plane RBAC on the dev box."
+      }
+    },
+    "provisionDatabricks": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Provision a new Databricks workspace + serverless SQL warehouse. Set false to BYO Databricks (recommended for cost-conscious demos)."
+      }
+    },
+    "chatModelName": {
+      "type": "string",
+      "defaultValue": "gpt-4.1",
+      "metadata": {
+        "description": "Primary chat model (used by the in-process agents)."
+      }
+    },
+    "reasoningModelName": {
+      "type": "string",
+      "defaultValue": "gpt-4.1-mini",
+      "metadata": {
+        "description": "Reasoning model (used to expose chain-of-thought in the chat UI)."
+      }
+    },
+    "chatModelCapacity": {
+      "type": "int",
+      "defaultValue": 50,
+      "metadata": {
+        "description": "Capacity (TPM in thousands) for the chat model deployment."
+      }
+    },
+    "reasoningModelCapacity": {
+      "type": "int",
+      "defaultValue": 50,
+      "metadata": {
+        "description": "Capacity (TPM in thousands) for the reasoning model deployment."
+      }
+    },
+    "databricksHost": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Databricks workspace URL. Auto-populated from the workspace output when provisionDatabricks=true; can be overridden to bring your own workspace."
+      }
+    },
+    "databricksWarehouseId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Databricks SQL warehouse ID. Created by scripts/bootstrap_databricks.py during postprovision; persisted to azd env so it flows through here on subsequent runs."
+      }
+    },
+    "databricksCatalog": {
+      "type": "string",
+      "defaultValue": "contoso_logistics",
+      "metadata": {
+        "description": "Databricks catalog used by the seed loader and tools."
+      }
+    },
+    "databricksSchema": {
+      "type": "string",
+      "defaultValue": "operational",
+      "metadata": {
+        "description": "Databricks schema used by the operational tables."
+      }
+    },
+    "fabricWorkspaceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Fabric workspace ID hosting the Lakehouse + Data Agent (manual)."
+      }
+    },
+    "fabricDataAgentId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Fabric Data Agent ID (manual)."
+      }
+    }
+  },
+  "variables": {
+    "resourceGroupName": "[format('rg-{0}', parameters('environmentName'))]",
+    "tags": {
+      "azd-env-name": "[parameters('environmentName')]"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('resourceGroupName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "resources",
+      "resourceGroup": "[variables('resourceGroupName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "environmentName": {
+            "value": "[parameters('environmentName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          },
+          "principalId": {
+            "value": "[parameters('principalId')]"
+          },
+          "provisionDatabricks": {
+            "value": "[parameters('provisionDatabricks')]"
+          },
+          "chatModelName": {
+            "value": "[parameters('chatModelName')]"
+          },
+          "reasoningModelName": {
+            "value": "[parameters('reasoningModelName')]"
+          },
+          "chatModelCapacity": {
+            "value": "[parameters('chatModelCapacity')]"
+          },
+          "reasoningModelCapacity": {
+            "value": "[parameters('reasoningModelCapacity')]"
+          },
+          "databricksHost": {
+            "value": "[parameters('databricksHost')]"
+          },
+          "databricksWarehouseId": {
+            "value": "[parameters('databricksWarehouseId')]"
+          },
+          "databricksCatalog": {
+            "value": "[parameters('databricksCatalog')]"
+          },
+          "databricksSchema": {
+            "value": "[parameters('databricksSchema')]"
+          },
+          "fabricWorkspaceId": {
+            "value": "[parameters('fabricWorkspaceId')]"
+          },
+          "fabricDataAgentId": {
+            "value": "[parameters('fabricDataAgentId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.40.2.10011",
+              "templateHash": "13450166668933606911"
+            }
+          },
+          "parameters": {
+            "environmentName": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "principalId": {
+              "type": "string"
+            },
+            "provisionDatabricks": {
+              "type": "bool"
+            },
+            "chatModelName": {
+              "type": "string"
+            },
+            "reasoningModelName": {
+              "type": "string"
+            },
+            "chatModelCapacity": {
+              "type": "int"
+            },
+            "reasoningModelCapacity": {
+              "type": "int"
+            },
+            "databricksHost": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "databricksWarehouseId": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "databricksCatalog": {
+              "type": "string",
+              "defaultValue": "contoso_logistics"
+            },
+            "databricksSchema": {
+              "type": "string",
+              "defaultValue": "operational"
+            },
+            "fabricWorkspaceId": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "fabricDataAgentId": {
+              "type": "string",
+              "defaultValue": ""
+            }
+          },
+          "variables": {
+            "resourceToken": "[toLower(uniqueString(subscription().id, parameters('environmentName'), parameters('location')))]",
+            "prefix": "fasc",
+            "roles": {
+              "cognitiveServicesUser": "a97b65f3-24c7-4388-baec-2e87135dc908",
+              "cognitiveServicesOpenAIUser": "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
+              "azureAIDeveloper": "64702f94-c441-49e6-a78b-ef80e0188fee",
+              "searchIndexDataContributor": "8ebe5a00-799e-43f5-93ac-243d3dce84a7",
+              "searchServiceContributor": "7ca78c08-252a-4471-8644-bb5ff32d4ba0",
+              "storageBlobDataContributor": "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+              "acrPull": "7f951dda-4ed3-4680-a7ca-43fe172d538d"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "insights",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "logAnalyticsName": {
+                    "value": "[format('{0}-law-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "appInsightsName": {
+                    "value": "[format('{0}-ai-{1}', variables('prefix'), variables('resourceToken'))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "10783783581495591131"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "logAnalyticsName": {
+                      "type": "string"
+                    },
+                    "appInsightsName": {
+                      "type": "string"
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces",
+                      "apiVersion": "2023-09-01",
+                      "name": "[parameters('logAnalyticsName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "sku": {
+                          "name": "PerGB2018"
+                        },
+                        "retentionInDays": 30
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Insights/components",
+                      "apiVersion": "2020-02-02",
+                      "name": "[parameters('appInsightsName')]",
+                      "location": "[parameters('location')]",
+                      "kind": "web",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "Application_Type": "web",
+                        "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName'))]",
+                        "publicNetworkAccessForIngestion": "Enabled",
+                        "publicNetworkAccessForQuery": "Enabled"
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "logAnalyticsId": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName'))]"
+                    },
+                    "logAnalyticsCustomerId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName')), '2023-09-01').customerId]"
+                    },
+                    "logAnalyticsSharedKey": {
+                      "type": "string",
+                      "value": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName')), '2023-09-01').primarySharedKey]"
+                    },
+                    "appInsightsName": {
+                      "type": "string",
+                      "value": "[parameters('appInsightsName')]"
+                    },
+                    "connectionString": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.Insights/components', parameters('appInsightsName')), '2020-02-02').ConnectionString]"
+                    },
+                    "instrumentationKey": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.Insights/components', parameters('appInsightsName')), '2020-02-02').InstrumentationKey]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "storage",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "storageAccountName": {
+                    "value": "[toLower(format('{0}st{1}', variables('prefix'), variables('resourceToken')))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "17172219159656647286"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "storageAccountName": {
+                      "type": "string"
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Storage/storageAccounts",
+                      "apiVersion": "2023-05-01",
+                      "name": "[parameters('storageAccountName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "Standard_LRS"
+                      },
+                      "kind": "StorageV2",
+                      "properties": {
+                        "minimumTlsVersion": "TLS1_2",
+                        "allowBlobPublicAccess": false,
+                        "allowSharedKeyAccess": true,
+                        "networkAcls": {
+                          "defaultAction": "Allow",
+                          "bypass": "AzureServices"
+                        }
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Storage/storageAccounts/blobServices",
+                      "apiVersion": "2023-05-01",
+                      "name": "[format('{0}/{1}', parameters('storageAccountName'), 'default')]",
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+                      ]
+                    },
+                    {
+                      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+                      "apiVersion": "2023-05-01",
+                      "name": "[format('{0}/{1}/{2}', parameters('storageAccountName'), 'default', 'knowledge')]",
+                      "properties": {
+                        "publicAccess": "None"
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.Storage/storageAccounts/blobServices', parameters('storageAccountName'), 'default')]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "name": {
+                      "type": "string",
+                      "value": "[parameters('storageAccountName')]"
+                    },
+                    "id": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+                    },
+                    "knowledgeContainerName": {
+                      "type": "string",
+                      "value": "knowledge"
+                    },
+                    "blobEndpoint": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-05-01').primaryEndpoints.blob]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "search",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "searchServiceName": {
+                    "value": "[format('{0}-search-{1}', variables('prefix'), variables('resourceToken'))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "17932775509235393668"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "searchServiceName": {
+                      "type": "string"
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Search/searchServices",
+                      "apiVersion": "2024-03-01-preview",
+                      "name": "[parameters('searchServiceName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "standard"
+                      },
+                      "identity": {
+                        "type": "SystemAssigned"
+                      },
+                      "properties": {
+                        "replicaCount": 1,
+                        "partitionCount": 1,
+                        "hostingMode": "default",
+                        "publicNetworkAccess": "enabled",
+                        "semanticSearch": "free",
+                        "authOptions": {
+                          "aadOrApiKey": {
+                            "aadAuthFailureMode": "http401WithBearerChallenge"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "name": {
+                      "type": "string",
+                      "value": "[parameters('searchServiceName')]"
+                    },
+                    "id": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.Search/searchServices', parameters('searchServiceName'))]"
+                    },
+                    "endpoint": {
+                      "type": "string",
+                      "value": "[format('https://{0}.search.windows.net', parameters('searchServiceName'))]"
+                    },
+                    "principalId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), '2024-03-01-preview', 'full').identity.principalId]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "foundry",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "accountName": {
+                    "value": "[format('{0}-foundry-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "projectName": {
+                    "value": "agents"
+                  },
+                  "chatModelName": {
+                    "value": "[parameters('chatModelName')]"
+                  },
+                  "chatModelCapacity": {
+                    "value": "[parameters('chatModelCapacity')]"
+                  },
+                  "reasoningModelName": {
+                    "value": "[parameters('reasoningModelName')]"
+                  },
+                  "reasoningModelCapacity": {
+                    "value": "[parameters('reasoningModelCapacity')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "6212289591091228174"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "accountName": {
+                      "type": "string"
+                    },
+                    "projectName": {
+                      "type": "string"
+                    },
+                    "chatModelName": {
+                      "type": "string"
+                    },
+                    "chatModelCapacity": {
+                      "type": "int"
+                    },
+                    "reasoningModelName": {
+                      "type": "string"
+                    },
+                    "reasoningModelCapacity": {
+                      "type": "int"
+                    },
+                    "embeddingModelName": {
+                      "type": "string",
+                      "defaultValue": "text-embedding-3-small",
+                      "metadata": {
+                        "description": "Embedding model used by AI Search index (knowledge/upload_to_search.py)."
+                      }
+                    },
+                    "embeddingModelCapacity": {
+                      "type": "int",
+                      "defaultValue": 50,
+                      "metadata": {
+                        "description": "Throughput (in thousands of tokens / minute) for the embedding deployment."
+                      }
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.CognitiveServices/accounts",
+                      "apiVersion": "2025-06-01",
+                      "name": "[parameters('accountName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "kind": "AIServices",
+                      "sku": {
+                        "name": "S0"
+                      },
+                      "identity": {
+                        "type": "SystemAssigned"
+                      },
+                      "properties": {
+                        "customSubDomainName": "[parameters('accountName')]",
+                        "allowProjectManagement": true,
+                        "publicNetworkAccess": "Enabled",
+                        "disableLocalAuth": false
+                      }
+                    },
+                    {
+                      "type": "Microsoft.CognitiveServices/accounts/projects",
+                      "apiVersion": "2025-06-01",
+                      "name": "[format('{0}/{1}', parameters('accountName'), parameters('projectName'))]",
+                      "location": "[parameters('location')]",
+                      "identity": {
+                        "type": "SystemAssigned"
+                      },
+                      "properties": {},
+                      "dependsOn": [
+                        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]"
+                      ]
+                    },
+                    {
+                      "type": "Microsoft.CognitiveServices/accounts/deployments",
+                      "apiVersion": "2025-06-01",
+                      "name": "[format('{0}/{1}', parameters('accountName'), parameters('chatModelName'))]",
+                      "sku": {
+                        "name": "GlobalStandard",
+                        "capacity": "[parameters('chatModelCapacity')]"
+                      },
+                      "properties": {
+                        "model": {
+                          "format": "OpenAI",
+                          "name": "[parameters('chatModelName')]"
+                        },
+                        "versionUpgradeOption": "OnceCurrentVersionExpired",
+                        "raiPolicyName": "Microsoft.DefaultV2"
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]"
+                      ]
+                    },
+                    {
+                      "type": "Microsoft.CognitiveServices/accounts/deployments",
+                      "apiVersion": "2025-06-01",
+                      "name": "[format('{0}/{1}', parameters('accountName'), parameters('reasoningModelName'))]",
+                      "sku": {
+                        "name": "GlobalStandard",
+                        "capacity": "[parameters('reasoningModelCapacity')]"
+                      },
+                      "properties": {
+                        "model": {
+                          "format": "OpenAI",
+                          "name": "[parameters('reasoningModelName')]"
+                        },
+                        "versionUpgradeOption": "OnceCurrentVersionExpired",
+                        "raiPolicyName": "Microsoft.DefaultV2"
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('accountName'), parameters('chatModelName'))]",
+                        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]"
+                      ]
+                    },
+                    {
+                      "type": "Microsoft.CognitiveServices/accounts/deployments",
+                      "apiVersion": "2025-06-01",
+                      "name": "[format('{0}/{1}', parameters('accountName'), parameters('embeddingModelName'))]",
+                      "sku": {
+                        "name": "GlobalStandard",
+                        "capacity": "[parameters('embeddingModelCapacity')]"
+                      },
+                      "properties": {
+                        "model": {
+                          "format": "OpenAI",
+                          "name": "[parameters('embeddingModelName')]"
+                        },
+                        "versionUpgradeOption": "OnceCurrentVersionExpired",
+                        "raiPolicyName": "Microsoft.DefaultV2"
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]",
+                        "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('accountName'), parameters('reasoningModelName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "accountName": {
+                      "type": "string",
+                      "value": "[parameters('accountName')]"
+                    },
+                    "accountId": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName'))]"
+                    },
+                    "accountPrincipalId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName')), '2025-06-01', 'full').identity.principalId]"
+                    },
+                    "projectName": {
+                      "type": "string",
+                      "value": "[parameters('projectName')]"
+                    },
+                    "projectPrincipalId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts/projects', parameters('accountName'), parameters('projectName')), '2025-06-01', 'full').identity.principalId]"
+                    },
+                    "projectEndpoint": {
+                      "type": "string",
+                      "value": "[format('{0}api/projects/{1}', reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName')), '2025-06-01').endpoint, parameters('projectName'))]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "eventGrid",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "topicName": {
+                    "value": "[format('{0}-egt-{1}', variables('prefix'), variables('resourceToken'))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "10138560731878728477"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "topicName": {
+                      "type": "string"
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.EventGrid/topics",
+                      "apiVersion": "2024-06-01-preview",
+                      "name": "[parameters('topicName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "inputSchema": "EventGridSchema",
+                        "publicNetworkAccess": "Enabled"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "name": {
+                      "type": "string",
+                      "value": "[parameters('topicName')]"
+                    },
+                    "id": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.EventGrid/topics', parameters('topicName'))]"
+                    },
+                    "endpoint": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.EventGrid/topics', parameters('topicName')), '2024-06-01-preview').endpoint]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "condition": "[parameters('provisionDatabricks')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "databricks",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "workspaceName": {
+                    "value": "[format('{0}-dbx-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "managedResourceGroupName": {
+                    "value": "[format('{0}-dbx-mrg-{1}', variables('prefix'), variables('resourceToken'))]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "18344294046373870075"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "workspaceName": {
+                      "type": "string"
+                    },
+                    "managedResourceGroupName": {
+                      "type": "string"
+                    }
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Databricks/workspaces",
+                      "apiVersion": "2024-05-01",
+                      "name": "[parameters('workspaceName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "premium"
+                      },
+                      "properties": {
+                        "managedResourceGroupId": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('managedResourceGroupName'))]",
+                        "publicNetworkAccess": "Enabled"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "workspaceName": {
+                      "type": "string",
+                      "value": "[parameters('workspaceName')]"
+                    },
+                    "workspaceId": {
+                      "type": "string",
+                      "value": "[resourceId('Microsoft.Databricks/workspaces', parameters('workspaceName'))]"
+                    },
+                    "workspaceUrl": {
+                      "type": "string",
+                      "value": "[format('https://{0}', reference(resourceId('Microsoft.Databricks/workspaces', parameters('workspaceName')), '2024-05-01').workspaceUrl)]"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "containerApps",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "location": {
+                    "value": "[parameters('location')]"
+                  },
+                  "tags": {
+                    "value": "[parameters('tags')]"
+                  },
+                  "containerRegistryName": {
+                    "value": "[toLower(format('{0}acr{1}', variables('prefix'), variables('resourceToken')))]"
+                  },
+                  "containerAppsEnvName": {
+                    "value": "[format('{0}-cae-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "backendAppName": {
+                    "value": "[format('{0}-backend-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "frontendAppName": {
+                    "value": "[format('{0}-frontend-{1}', variables('prefix'), variables('resourceToken'))]"
+                  },
+                  "logAnalyticsCustomerId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'insights'), '2025-04-01').outputs.logAnalyticsCustomerId.value]"
+                  },
+                  "logAnalyticsSharedKey": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'insights'), '2025-04-01').outputs.logAnalyticsSharedKey.value]"
+                  },
+                  "appInsightsConnectionString": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'insights'), '2025-04-01').outputs.connectionString.value]"
+                  },
+                  "foundryEndpoint": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectEndpoint.value]"
+                  },
+                  "foundryAccountName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "foundryProjectName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectName.value]"
+                  },
+                  "chatModelName": {
+                    "value": "[parameters('chatModelName')]"
+                  },
+                  "reasoningModelName": {
+                    "value": "[parameters('reasoningModelName')]"
+                  },
+                  "searchEndpoint": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.endpoint.value]"
+                  },
+                  "searchServiceName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "storageAccountName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.name.value]"
+                  },
+                  "knowledgeContainerName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.knowledgeContainerName.value]"
+                  },
+                  "eventGridTopicEndpoint": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'eventGrid'), '2025-04-01').outputs.endpoint.value]"
+                  },
+                  "eventGridTopicName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'eventGrid'), '2025-04-01').outputs.name.value]"
+                  },
+                  "databricksHost": "[if(parameters('provisionDatabricks'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'databricks'), '2025-04-01').outputs.workspaceUrl.value), createObject('value', parameters('databricksHost')))]",
+                  "databricksWarehouseId": {
+                    "value": "[parameters('databricksWarehouseId')]"
+                  },
+                  "databricksCatalog": {
+                    "value": "[parameters('databricksCatalog')]"
+                  },
+                  "databricksSchema": {
+                    "value": "[parameters('databricksSchema')]"
+                  },
+                  "fabricWorkspaceId": {
+                    "value": "[parameters('fabricWorkspaceId')]"
+                  },
+                  "fabricDataAgentId": {
+                    "value": "[parameters('fabricDataAgentId')]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "2733228657083402386"
+                    }
+                  },
+                  "parameters": {
+                    "location": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "object"
+                    },
+                    "containerRegistryName": {
+                      "type": "string"
+                    },
+                    "containerAppsEnvName": {
+                      "type": "string"
+                    },
+                    "backendAppName": {
+                      "type": "string"
+                    },
+                    "frontendAppName": {
+                      "type": "string"
+                    },
+                    "logAnalyticsCustomerId": {
+                      "type": "string"
+                    },
+                    "logAnalyticsSharedKey": {
+                      "type": "securestring"
+                    },
+                    "appInsightsConnectionString": {
+                      "type": "securestring"
+                    },
+                    "foundryEndpoint": {
+                      "type": "string"
+                    },
+                    "foundryAccountName": {
+                      "type": "string"
+                    },
+                    "foundryProjectName": {
+                      "type": "string"
+                    },
+                    "chatModelName": {
+                      "type": "string"
+                    },
+                    "reasoningModelName": {
+                      "type": "string"
+                    },
+                    "searchEndpoint": {
+                      "type": "string"
+                    },
+                    "searchServiceName": {
+                      "type": "string"
+                    },
+                    "storageAccountName": {
+                      "type": "string"
+                    },
+                    "knowledgeContainerName": {
+                      "type": "string"
+                    },
+                    "eventGridTopicEndpoint": {
+                      "type": "string"
+                    },
+                    "eventGridTopicName": {
+                      "type": "string"
+                    },
+                    "databricksHost": {
+                      "type": "string",
+                      "defaultValue": ""
+                    },
+                    "databricksWarehouseId": {
+                      "type": "string",
+                      "defaultValue": ""
+                    },
+                    "databricksCatalog": {
+                      "type": "string",
+                      "defaultValue": "contoso_logistics"
+                    },
+                    "databricksSchema": {
+                      "type": "string",
+                      "defaultValue": "operational"
+                    },
+                    "fabricWorkspaceId": {
+                      "type": "string",
+                      "defaultValue": ""
+                    },
+                    "fabricDataAgentId": {
+                      "type": "string",
+                      "defaultValue": ""
+                    }
+                  },
+                  "variables": {
+                    "placeholderImage": "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ContainerRegistry/registries",
+                      "apiVersion": "2023-11-01-preview",
+                      "name": "[parameters('containerRegistryName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "sku": {
+                        "name": "Basic"
+                      },
+                      "properties": {
+                        "adminUserEnabled": false,
+                        "publicNetworkAccess": "Enabled"
+                      }
+                    },
+                    {
+                      "type": "Microsoft.App/managedEnvironments",
+                      "apiVersion": "2024-03-01",
+                      "name": "[parameters('containerAppsEnvName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[parameters('tags')]",
+                      "properties": {
+                        "appLogsConfiguration": {
+                          "destination": "log-analytics",
+                          "logAnalyticsConfiguration": {
+                            "customerId": "[parameters('logAnalyticsCustomerId')]",
+                            "sharedKey": "[parameters('logAnalyticsSharedKey')]"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Microsoft.App/containerApps",
+                      "apiVersion": "2024-03-01",
+                      "name": "[parameters('backendAppName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[union(parameters('tags'), createObject('azd-service-name', 'backend'))]",
+                      "identity": {
+                        "type": "SystemAssigned"
+                      },
+                      "properties": {
+                        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('containerAppsEnvName'))]",
+                        "configuration": {
+                          "activeRevisionsMode": "Single",
+                          "ingress": {
+                            "external": true,
+                            "targetPort": 80,
+                            "transport": "auto",
+                            "allowInsecure": false,
+                            "corsPolicy": {
+                              "allowedOrigins": [
+                                "*"
+                              ],
+                              "allowedMethods": [
+                                "GET",
+                                "POST",
+                                "PUT",
+                                "DELETE",
+                                "OPTIONS"
+                              ],
+                              "allowedHeaders": [
+                                "*"
+                              ],
+                              "exposeHeaders": [
+                                "*"
+                              ],
+                              "allowCredentials": false
+                            }
+                          },
+                          "secrets": [
+                            {
+                              "name": "appinsights-conn",
+                              "value": "[parameters('appInsightsConnectionString')]"
+                            }
+                          ]
+                        },
+                        "template": {
+                          "containers": [
+                            {
+                              "name": "backend",
+                              "image": "[variables('placeholderImage')]",
+                              "resources": {
+                                "cpu": "[json('1.0')]",
+                                "memory": "2Gi"
+                              },
+                              "env": [
+                                {
+                                  "name": "AZURE_AI_PROJECT_ENDPOINT",
+                                  "value": "[parameters('foundryEndpoint')]"
+                                },
+                                {
+                                  "name": "AZURE_AI_MODEL_DEPLOYMENT_NAME",
+                                  "value": "[parameters('chatModelName')]"
+                                },
+                                {
+                                  "name": "AZURE_AI_REASONING_MODEL_DEPLOYMENT_NAME",
+                                  "value": "[parameters('reasoningModelName')]"
+                                },
+                                {
+                                  "name": "AZURE_FOUNDRY_ACCOUNT_NAME",
+                                  "value": "[parameters('foundryAccountName')]"
+                                },
+                                {
+                                  "name": "AZURE_FOUNDRY_PROJECT_NAME",
+                                  "value": "[parameters('foundryProjectName')]"
+                                },
+                                {
+                                  "name": "AZURE_SUBSCRIPTION_ID",
+                                  "value": "[subscription().subscriptionId]"
+                                },
+                                {
+                                  "name": "AZURE_RESOURCE_GROUP",
+                                  "value": "[resourceGroup().name]"
+                                },
+                                {
+                                  "name": "AZURE_SEARCH_ENDPOINT",
+                                  "value": "[parameters('searchEndpoint')]"
+                                },
+                                {
+                                  "name": "AZURE_SEARCH_SERVICE_NAME",
+                                  "value": "[parameters('searchServiceName')]"
+                                },
+                                {
+                                  "name": "POLICY_SEARCH_INDEX_NAME",
+                                  "value": "contoso-policies"
+                                },
+                                {
+                                  "name": "AZURE_STORAGE_ACCOUNT_NAME",
+                                  "value": "[parameters('storageAccountName')]"
+                                },
+                                {
+                                  "name": "AZURE_KNOWLEDGE_CONTAINER_NAME",
+                                  "value": "[parameters('knowledgeContainerName')]"
+                                },
+                                {
+                                  "name": "EVENT_GRID_TOPIC_NAME",
+                                  "value": "[parameters('eventGridTopicName')]"
+                                },
+                                {
+                                  "name": "EVENT_GRID_TOPIC_ENDPOINT",
+                                  "value": "[parameters('eventGridTopicEndpoint')]"
+                                },
+                                {
+                                  "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+                                  "secretRef": "appinsights-conn"
+                                },
+                                {
+                                  "name": "AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING",
+                                  "value": "true"
+                                },
+                                {
+                                  "name": "BACKEND_HOST",
+                                  "value": "0.0.0.0"
+                                },
+                                {
+                                  "name": "BACKEND_PORT",
+                                  "value": "80"
+                                },
+                                {
+                                  "name": "DATABRICKS_HOST",
+                                  "value": "[parameters('databricksHost')]"
+                                },
+                                {
+                                  "name": "DATABRICKS_WAREHOUSE_ID",
+                                  "value": "[parameters('databricksWarehouseId')]"
+                                },
+                                {
+                                  "name": "DATABRICKS_CATALOG",
+                                  "value": "[parameters('databricksCatalog')]"
+                                },
+                                {
+                                  "name": "DATABRICKS_SCHEMA",
+                                  "value": "[parameters('databricksSchema')]"
+                                },
+                                {
+                                  "name": "FABRIC_WORKSPACE_ID",
+                                  "value": "[parameters('fabricWorkspaceId')]"
+                                },
+                                {
+                                  "name": "FABRIC_DATA_AGENT_ID",
+                                  "value": "[parameters('fabricDataAgentId')]"
+                                },
+                                {
+                                  "name": "FRONTEND_URL",
+                                  "value": "[format('https://{0}.{1}', parameters('frontendAppName'), reference(resourceId('Microsoft.App/managedEnvironments', parameters('containerAppsEnvName')), '2024-03-01').defaultDomain)]"
+                                }
+                              ]
+                            }
+                          ],
+                          "scale": {
+                            "minReplicas": 1,
+                            "maxReplicas": 3
+                          }
+                        }
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.App/managedEnvironments', parameters('containerAppsEnvName'))]"
+                      ]
+                    },
+                    {
+                      "type": "Microsoft.App/containerApps",
+                      "apiVersion": "2024-03-01",
+                      "name": "[parameters('frontendAppName')]",
+                      "location": "[parameters('location')]",
+                      "tags": "[union(parameters('tags'), createObject('azd-service-name', 'frontend'))]",
+                      "identity": {
+                        "type": "SystemAssigned"
+                      },
+                      "properties": {
+                        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('containerAppsEnvName'))]",
+                        "configuration": {
+                          "activeRevisionsMode": "Single",
+                          "ingress": {
+                            "external": true,
+                            "targetPort": 80,
+                            "transport": "auto",
+                            "allowInsecure": false
+                          }
+                        },
+                        "template": {
+                          "containers": [
+                            {
+                              "name": "frontend",
+                              "image": "[variables('placeholderImage')]",
+                              "resources": {
+                                "cpu": "[json('0.5')]",
+                                "memory": "1Gi"
+                              },
+                              "env": [
+                                {
+                                  "name": "BACKEND_URL",
+                                  "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', parameters('backendAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+                                },
+                                {
+                                  "name": "BACKEND_HOST",
+                                  "value": "[reference(resourceId('Microsoft.App/containerApps', parameters('backendAppName')), '2024-03-01').configuration.ingress.fqdn]"
+                                }
+                              ]
+                            }
+                          ],
+                          "scale": {
+                            "minReplicas": 1,
+                            "maxReplicas": 2
+                          }
+                        }
+                      },
+                      "dependsOn": [
+                        "[resourceId('Microsoft.App/containerApps', parameters('backendAppName'))]",
+                        "[resourceId('Microsoft.App/managedEnvironments', parameters('containerAppsEnvName'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "containerRegistryName": {
+                      "type": "string",
+                      "value": "[parameters('containerRegistryName')]"
+                    },
+                    "containerRegistryLoginServer": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('containerRegistryName')), '2023-11-01-preview').loginServer]"
+                    },
+                    "containerAppsEnvName": {
+                      "type": "string",
+                      "value": "[parameters('containerAppsEnvName')]"
+                    },
+                    "backendAppName": {
+                      "type": "string",
+                      "value": "[parameters('backendAppName')]"
+                    },
+                    "backendUrl": {
+                      "type": "string",
+                      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', parameters('backendAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+                    },
+                    "backendPrincipalId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.App/containerApps', parameters('backendAppName')), '2024-03-01', 'full').identity.principalId]"
+                    },
+                    "frontendAppName": {
+                      "type": "string",
+                      "value": "[parameters('frontendAppName')]"
+                    },
+                    "frontendUrl": {
+                      "type": "string",
+                      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', parameters('frontendAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+                    },
+                    "frontendPrincipalId": {
+                      "type": "string",
+                      "value": "[reference(resourceId('Microsoft.App/containerApps', parameters('frontendAppName')), '2024-03-01', 'full').identity.principalId]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'databricks')]",
+                "[resourceId('Microsoft.Resources/deployments', 'eventGrid')]",
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'insights')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]",
+                "[resourceId('Microsoft.Resources/deployments', 'storage')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-foundry",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').cognitiveServicesUser]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]",
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-openai",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').cognitiveServicesOpenAIUser]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]",
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-aidev",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').azureAIDeveloper]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]",
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-search",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchIndexDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-storage",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').storageBlobDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "storage"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]",
+                "[resourceId('Microsoft.Resources/deployments', 'storage')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-backend-acr",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').acrPull]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.containerRegistryName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "acr"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-frontend-acr",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.frontendPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').acrPull]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.containerRegistryName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "acr"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'containerApps')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-foundry-search-data",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchIndexDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-foundry-search-svc",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchServiceContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-project-search-data",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchIndexDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-project-search-svc",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectPrincipalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchServiceContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-search-openai",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.principalId.value]"
+                  },
+                  "principalType": {
+                    "value": "ServicePrincipal"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').cognitiveServicesOpenAIUser]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]",
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-user-foundry",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[parameters('principalId')]"
+                  },
+                  "principalType": {
+                    "value": "User"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').cognitiveServicesUser]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-user-aidev",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[parameters('principalId')]"
+                  },
+                  "principalType": {
+                    "value": "User"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').azureAIDeveloper]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+                  },
+                  "scopeKind": {
+                    "value": "foundry"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'foundry')]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-user-search",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[parameters('principalId')]"
+                  },
+                  "principalType": {
+                    "value": "User"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchServiceContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-user-search-data",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[parameters('principalId')]"
+                  },
+                  "principalType": {
+                    "value": "User"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').searchIndexDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "search"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'search')]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "rbac-user-storage",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[parameters('principalId')]"
+                  },
+                  "principalType": {
+                    "value": "User"
+                  },
+                  "roleDefinitionId": {
+                    "value": "[variables('roles').storageBlobDataContributor]"
+                  },
+                  "scopeName": {
+                    "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.name.value]"
+                  },
+                  "scopeKind": {
+                    "value": "storage"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.40.2.10011",
+                      "templateHash": "3456725288879231582"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    },
+                    "roleDefinitionId": {
+                      "type": "string"
+                    },
+                    "scopeName": {
+                      "type": "string"
+                    },
+                    "scopeKind": {
+                      "type": "string",
+                      "allowedValues": [
+                        "foundry",
+                        "search",
+                        "storage",
+                        "acr"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "resolvedScopeId": "[if(equals(parameters('scopeKind'), 'foundry'), resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), if(equals(parameters('scopeKind'), 'search'), resourceId('Microsoft.Search/searchServices', parameters('scopeName')), if(equals(parameters('scopeKind'), 'storage'), resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')))))]"
+                  },
+                  "resources": [
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'foundry')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'search')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Search/searchServices', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'storage')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    },
+                    {
+                      "condition": "[equals(parameters('scopeKind'), 'acr')]",
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName'))]",
+                      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('scopeName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', parameters('roleDefinitionId'))]"
+                      }
+                    }
+                  ],
+                  "outputs": {
+                    "scopeResourceId": {
+                      "type": "string",
+                      "value": "[variables('resolvedScopeId')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Resources/deployments', 'storage')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "foundryProjectEndpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectEndpoint.value]"
+            },
+            "foundryAccountName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.accountName.value]"
+            },
+            "foundryProjectName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'foundry'), '2025-04-01').outputs.projectName.value]"
+            },
+            "searchServiceName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.name.value]"
+            },
+            "searchEndpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'search'), '2025-04-01').outputs.endpoint.value]"
+            },
+            "searchIndexName": {
+              "type": "string",
+              "value": "contoso-policies"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.name.value]"
+            },
+            "knowledgeContainerName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'storage'), '2025-04-01').outputs.knowledgeContainerName.value]"
+            },
+            "appInsightsConnectionString": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'insights'), '2025-04-01').outputs.connectionString.value]"
+            },
+            "eventGridTopicName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'eventGrid'), '2025-04-01').outputs.name.value]"
+            },
+            "eventGridTopicEndpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'eventGrid'), '2025-04-01').outputs.endpoint.value]"
+            },
+            "containerRegistryName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.containerRegistryName.value]"
+            },
+            "containerRegistryLoginServer": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.containerRegistryLoginServer.value]"
+            },
+            "containerAppsEnvName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.containerAppsEnvName.value]"
+            },
+            "backendUrl": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendUrl.value]"
+            },
+            "frontendUrl": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.frontendUrl.value]"
+            },
+            "backendPrincipalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deployments', 'containerApps'), '2025-04-01').outputs.backendPrincipalId.value]"
+            },
+            "databricksHost": {
+              "type": "string",
+              "value": "[if(parameters('provisionDatabricks'), reference(resourceId('Microsoft.Resources/deployments', 'databricks'), '2025-04-01').outputs.workspaceUrl.value, '')]"
+            },
+            "databricksWarehouseId": {
+              "type": "string",
+              "value": ""
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('resourceGroupName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "AZURE_LOCATION": {
+      "type": "string",
+      "value": "[parameters('location')]"
+    },
+    "AZURE_RESOURCE_GROUP": {
+      "type": "string",
+      "value": "[variables('resourceGroupName')]"
+    },
+    "AZURE_TENANT_ID": {
+      "type": "string",
+      "value": "[subscription().tenantId]"
+    },
+    "AZURE_SUBSCRIPTION_ID": {
+      "type": "string",
+      "value": "[subscription().subscriptionId]"
+    },
+    "AZURE_AI_PROJECT_ENDPOINT": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.foundryProjectEndpoint.value]"
+    },
+    "AZURE_AI_MODEL_DEPLOYMENT_NAME": {
+      "type": "string",
+      "value": "[parameters('chatModelName')]"
+    },
+    "AZURE_AI_REASONING_MODEL_DEPLOYMENT_NAME": {
+      "type": "string",
+      "value": "[parameters('reasoningModelName')]"
+    },
+    "AZURE_FOUNDRY_ACCOUNT_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.foundryAccountName.value]"
+    },
+    "AZURE_FOUNDRY_PROJECT_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.foundryProjectName.value]"
+    },
+    "AZURE_SEARCH_SERVICE_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.searchServiceName.value]"
+    },
+    "AZURE_SEARCH_ENDPOINT": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.searchEndpoint.value]"
+    },
+    "POLICY_SEARCH_INDEX_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.searchIndexName.value]"
+    },
+    "AZURE_STORAGE_ACCOUNT_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.storageAccountName.value]"
+    },
+    "AZURE_KNOWLEDGE_CONTAINER_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.knowledgeContainerName.value]"
+    },
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.appInsightsConnectionString.value]"
+    },
+    "EVENT_GRID_TOPIC_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.eventGridTopicName.value]"
+    },
+    "EVENT_GRID_TOPIC_ENDPOINT": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.eventGridTopicEndpoint.value]"
+    },
+    "AZURE_CONTAINER_REGISTRY_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.containerRegistryName.value]"
+    },
+    "AZURE_CONTAINER_REGISTRY_ENDPOINT": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.containerRegistryLoginServer.value]"
+    },
+    "AZURE_CONTAINER_APPS_ENVIRONMENT_NAME": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.containerAppsEnvName.value]"
+    },
+    "BACKEND_URL": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.backendUrl.value]"
+    },
+    "FRONTEND_URL": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.frontendUrl.value]"
+    },
+    "BACKEND_PRINCIPAL_ID": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.backendPrincipalId.value]"
+    },
+    "DATABRICKS_HOST": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.databricksHost.value]"
+    },
+    "DATABRICKS_WAREHOUSE_ID": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('resourceGroupName')), 'Microsoft.Resources/deployments', 'resources'), '2025-04-01').outputs.databricksWarehouseId.value]"
+    }
+  }
+}

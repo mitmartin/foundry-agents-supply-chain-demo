@@ -1,0 +1,42 @@
+kind: hosted
+name: analytics-advisor-hosted
+description: >
+  Historical-analytics assistant for Contoso Logistics. Hosted variant
+  of the same Microsoft Agent Framework agent that runs in-process
+  inside the FastAPI backend — same instructions, same tools, same
+  Foundry chat model. Demonstrates "container in Foundry's hosted
+  runtime" with a Fabric Data Agent service-tool back-end.
+metadata:
+  tags:
+    - Agent Framework
+    - Hosted Agent
+    - Responses Protocol
+    - Supply Chain
+    - Fabric Data Agent
+
+protocols:
+  - protocol: responses
+    version: 1.0.0
+
+resources:
+  cpu: "0.5"
+  memory: 1.0Gi
+
+# Fabric values may be unset if the customer hasn't yet completed the
+# one-time Fabric portal setup (see FABRIC_DATA_AGENT_SETUP.md). The
+# `query_analytics` tool degrades gracefully and returns a clear
+# "not configured" message instead of crashing, so the agent still
+# loads and at least surfaces the policy-search tool.
+environment_variables:
+  - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
+    value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+  - name: FABRIC_WORKSPACE_ID
+    value: ${FABRIC_WORKSPACE_ID}
+  - name: FABRIC_DATA_AGENT_ID
+    value: ${FABRIC_DATA_AGENT_ID}
+  - name: FABRIC_DATA_AGENT_AUDIENCE
+    value: ${FABRIC_DATA_AGENT_AUDIENCE}
+  - name: AZURE_SEARCH_ENDPOINT
+    value: ${AZURE_SEARCH_ENDPOINT}
+  - name: POLICY_SEARCH_INDEX_NAME
+    value: ${POLICY_SEARCH_INDEX_NAME}

@@ -1,0 +1,27 @@
+location_id,customer,store_number,name,city,state,market,tier,weekly_transactions,lat,lon
+LOC-CHI-4521,Burger House,4521,Burger House #4521 — Chicago Loop,Chicago,IL,Chicago,mega,9200,41.8819,-87.6278
+LOC-CHI-2118,Burger House,2118,Burger House #2118 — Chicago,Chicago,IL,Chicago,mega,8800,41.8037,-87.5352
+LOC-CHI-5512,Burger House,5512,Burger House #5512 — Chicago,Chicago,IL,Chicago,high,5400,41.9682,-87.5510
+LOC-CHI-3344,Burger House,3344,Burger House #3344 — Chicago,Chicago,IL,Chicago,high,4800,41.7722,-87.5979
+LOC-CHI-6601,Burger House,6601,Burger House #6601 — Chicago,Chicago,IL,Chicago,standard,3100,41.7967,-87.5492
+LOC-CHI-7710,Burger House,7710,Burger House #7710 — Chicago,Chicago,IL,Chicago,standard,2400,41.7244,-87.6513
+LOC-CHI-8810,Burger House,8810,Burger House #8810 — Chicago,Chicago,IL,Chicago,low,1300,41.9455,-87.6111
+LOC-CHI-9101,Burger House,9101,Burger House #9101 — Chicago,Chicago,IL,Chicago,standard,2700,41.9036,-87.5323
+LOC-CHI-9242,Burger House,9242,Burger House #9242 — Chicago,Chicago,IL,Chicago,high,4200,41.9269,-87.5885
+LOC-CHI-9988,Burger House,9988,Burger House #9988 — Chicago,Chicago,IL,Chicago,standard,3300,41.9322,-87.6320
+LOC-DET-6072,Burger House,6072,Burger House #6072 — Detroit,Detroit,MI,Detroit,mega,8500,42.3279,-83.1432
+LOC-DET-6121,Burger House,6121,Burger House #6121 — Detroit,Detroit,MI,Detroit,high,5200,42.3236,-83.1606
+LOC-DET-6244,Burger House,6244,Burger House #6244 — Detroit,Detroit,MI,Detroit,high,4500,42.5115,-83.0180
+LOC-DET-6377,Burger House,6377,Burger House #6377 — Detroit,Detroit,MI,Detroit,standard,3000,42.3160,-82.9808
+LOC-DET-6488,Burger House,6488,Burger House #6488 — Detroit,Detroit,MI,Detroit,standard,2600,42.1582,-83.1778
+LOC-DET-6512,Burger House,6512,Burger House #6512 — Detroit,Detroit,MI,Detroit,low,1100,42.4073,-82.9109
+LOC-DET-6699,Burger House,6699,Burger House #6699 — Detroit,Detroit,MI,Detroit,standard,3400,42.4083,-82.9674
+LOC-IND-3344,Burger House,3344,Burger House #3344 — Indianapolis,Indianapolis,IN,Indianapolis,high,5100,39.5949,-86.2967
+LOC-IND-3401,Burger House,3401,Burger House #3401 — Indianapolis,Indianapolis,IN,Indianapolis,standard,3000,39.6782,-86.1317
+LOC-IND-3528,Burger House,3528,Burger House #3528 — Indianapolis,Indianapolis,IN,Indianapolis,standard,2700,39.7896,-85.9823
+LOC-IND-3702,Burger House,3702,Burger House #3702 — Indianapolis,Indianapolis,IN,Indianapolis,standard,2300,39.9695,-86.0937
+LOC-IND-3811,Burger House,3811,Burger House #3811 — Indianapolis,Indianapolis,IN,Indianapolis,low,1200,39.8344,-86.1362
+LOC-IND-3922,Burger House,3922,Burger House #3922 — Indianapolis,Indianapolis,IN,Indianapolis,high,4400,39.7843,-86.0397
+LOC-CHI-BK01,Royal Burger Co.,01,Royal Burger Co. #01 — Chicago,Chicago,IL,Chicago,standard,2900,41.8800,-87.6300
+LOC-CHI-WN01,Frosty's Diner,01,Frosty's Diner #01 — Chicago,Chicago,IL,Chicago,standard,2400,41.8900,-87.6200
+LOC-IND-CFA01,Cluck Express,01,Cluck Express #01 — Indianapolis,Indianapolis,IN,Indianapolis,high,4900,39.7700,-86.1600

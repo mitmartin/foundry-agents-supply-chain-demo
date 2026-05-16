@@ -1,0 +1,57 @@
+# Foundry hosted-agent definition consumed by `az ai agent` and the
+# `agent_update` MCP tool. The deploy hook (`scripts/postdeploy.ps1`)
+# reads this file to register the agent after pushing the container
+# image to ACR.
+#
+# Schema reference:
+# https://learn.microsoft.com/azure/ai-foundry/agents/concepts/hosted-agents
+
+kind: hosted
+name: inventory-concierge-hosted
+description: >
+  Operational supply-chain assistant for Contoso Logistics. Hosted
+  variant of the same Microsoft Agent Framework agent that runs
+  in-process inside the FastAPI backend — same instructions, same
+  tools, same Foundry chat model. Demonstrates the "package the agent
+  as a container, let Foundry host it" deployment pattern.
+metadata:
+  tags:
+    - Agent Framework
+    - Hosted Agent
+    - Responses Protocol
+    - Supply Chain
+    - Databricks
+
+protocols:
+  - protocol: responses
+    version: 1.0.0
+
+resources:
+  cpu: "0.5"
+  memory: 1.0Gi
+
+# Every variable below MUST be set on the deployed agent. The deploy
+# hook reads `azd env get-values` and `${VAR}` substitutes them in.
+# Reserved Foundry-injected variables (FOUNDRY_*, PORT, HOME, etc.) are
+# NEVER declared here — Foundry sets them at runtime.
+environment_variables:
+  - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
+    value: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+  - name: DATABRICKS_HOST
+    value: ${DATABRICKS_HOST}
+  - name: DATABRICKS_WAREHOUSE_ID
+    value: ${DATABRICKS_WAREHOUSE_ID}
+  - name: DATABRICKS_CATALOG
+    value: ${DATABRICKS_CATALOG}
+  - name: DATABRICKS_SCHEMA
+    value: ${DATABRICKS_SCHEMA}
+  - name: AZURE_SEARCH_ENDPOINT
+    value: ${AZURE_SEARCH_ENDPOINT}
+  - name: POLICY_SEARCH_INDEX_NAME
+    value: ${POLICY_SEARCH_INDEX_NAME}
+  # URL of the FastAPI backend. The agent calls back to this URL via the
+  # `dispatch_reorder_workflow` tool to fire the in-process SupplyOpsRouter
+  # multi-agent workflow + HITL gate when the user asks to build a reorder
+  # plan. Populated by azd from the BACKEND_URL output of the bicep deploy.
+  - name: BACKEND_URL
+    value: ${BACKEND_URL}

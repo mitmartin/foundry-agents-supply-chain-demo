@@ -1,0 +1,17 @@
+# Keep ACR/Docker build context small and avoid uploading local secrets.
+.git
+.gitignore
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/*.log
+_build.log
+data/state
+frontend/tsconfig.tsbuildinfo
+backend/__pycache__
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/venv

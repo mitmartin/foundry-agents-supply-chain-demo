@@ -1,0 +1,64 @@
+# =====================================================================
+# Foundry Agents Supply Chain reference — azd configuration.
+# =====================================================================
+# Run from the repo root:
+#   azd auth login
+#   azd env new <env-name>
+#   azd up
+#
+# `azd up` does:
+#   1. provision  → runs ./infra/main.bicep at subscription scope
+#   2. package    → builds both Docker images
+#   3. deploy     → pushes images to ACR + updates the two Container Apps
+#   4. postprovision hook → ./scripts/postprovision.ps1 (indexes policy
+#      docs into AI Search, creates the PolicyAdvisor PromptAgent,
+#      bootstraps Databricks if provisioned, wires ACR pull).
+#   5. postdeploy hook → ./scripts/postdeploy.ps1 (creates the
+#      InventoryConcierge + SupplyOpsRouter PromptAgents in Foundry,
+#      pointing at the now-deployed backend's /agent-tools/* surface).
+#      Set DEPLOY_PROMPT_AGENTS=false to skip.
+name: foundry-agents-supply-chain-demo
+metadata:
+  template: foundry-agents-supply-chain-demo@1.0.0
+
+services:
+  backend:
+    project: .
+    language: python
+    host: containerapp
+    docker:
+      path: ./Dockerfile
+      context: .
+      remoteBuild: true
+  frontend:
+    project: ./frontend
+    language: ts
+    host: containerapp
+    docker:
+      path: ../Dockerfile.frontend
+      context: ..
+      remoteBuild: true
+
+hooks:
+  postprovision:
+    posix:
+      shell: sh
+      run: ./scripts/postprovision.sh
+      continueOnError: false
+      interactive: true
+    windows:
+      shell: pwsh
+      run: ./scripts/postprovision.ps1
+      continueOnError: false
+      interactive: true
+  postdeploy:
+    posix:
+      shell: sh
+      run: ./scripts/postdeploy.sh
+      continueOnError: true
+      interactive: true
+    windows:
+      shell: pwsh
+      run: ./scripts/postdeploy.ps1
+      continueOnError: true
+      interactive: true

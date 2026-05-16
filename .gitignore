@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Demo artifacts
+data/.duckdb/
+data/state/
+backend/.cache/
+prompt_agents/_deployed.json
+prompt_agents/agent_tools_openapi.json
+*.local.json
+*.log
+
+# Azure / Foundry / build caches
+.azure/
+.foundry/
+*.tsbuildinfo
+
+# Local debug output from scripts/configure_fabric_data_agent.py
+_combined_agent_def.json
+
+# One-off scrubber kept out of the published sample
+.scrub_for_release.py
+
+# Per-environment overrides (real values pasted in by the customer)
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logic App deploy temp files
+logic_apps/_*
+

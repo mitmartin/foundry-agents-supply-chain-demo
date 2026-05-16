@@ -1,0 +1,31 @@
+# Slim runtime requirements pinned for the container build.
+# Mirrors requirements.txt but pins the agent-framework versions for
+# reproducible images. No native ODBC/Java driver needed.
+agent-framework-core==1.2.2
+agent-framework-foundry==1.2.2
+
+azure-identity>=1.16
+azure-ai-projects
+azure-ai-agents
+azure-ai-evaluation
+azure-search-documents
+openai
+azure-eventgrid
+azure-monitor-opentelemetry
+opentelemetry-instrumentation-fastapi
+azure-storage-file-datalake>=12.14.0
+
+fastapi
+uvicorn[standard]
+sse-starlette
+httpx
+pydantic
+python-dotenv
+pyyaml
+
+duckdb
+pandas
+numpy
+pyarrow
+
+jsonlines

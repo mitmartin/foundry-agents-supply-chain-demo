@@ -1,0 +1,60 @@
+{
+  "name": "Contoso Logistics Reorder Plan",
+  "description": "Multi-agent reorder for the Critical Eight SKUs across Contoso Logistics' QSR network.",
+  "triggers": [
+    { "type": "manual", "name": "RunOnDemand" },
+    { "type": "schedule", "name": "DailyDigest", "cron": "0 2 * * *", "timezone": "America/Chicago" }
+  ],
+  "nodes": [
+    {
+      "id": "analyst",
+      "type": "agent",
+      "agent": "InventoryAnalyst",
+      "input": "{{ trigger.input }}"
+    },
+    {
+      "id": "forecaster",
+      "type": "agent",
+      "agent": "DemandForecaster",
+      "input": "{{ analyst.output }}",
+      "after": "analyst"
+    },
+    {
+      "id": "planner",
+      "type": "agent",
+      "agent": "ProcurementPlanner",
+      "input": "{{ forecaster.output }}",
+      "after": "forecaster"
+    },
+    {
+      "id": "gate",
+      "type": "decision",
+      "condition": "{{ planner.output.total_usd > 20000 }}",
+      "true_branch": "approval",
+      "false_branch": "place_orders",
+      "after": "planner"
+    },
+    {
+      "id": "approval",
+      "type": "human_in_the_loop",
+      "approver_role": "Procurement Director",
+      "summary": "Approve reorder plan {{ planner.output.plan_id }} ({{ planner.output.total_usd }})",
+      "deep_link": "${APP_BASE_URL}/approvals/{{ planner.output.plan_id }}",
+      "on_approve": "place_orders"
+    },
+    {
+      "id": "place_orders",
+      "type": "tool_call_each",
+      "tool": "place_supplier_order",
+      "items": "{{ planner.output.lines }}",
+      "args": {
+        "sku_id": "{{ item.sku_id }}",
+        "qty_cases": "{{ item.qty_cases }}",
+        "destination_dc": "{{ item.destination_dc | default('DC-CHI') }}",
+        "rush": "{{ item.rush }}",
+        "approved_by": "{{ approval.decided_by | default('AUTO') }}"
+      }
+    }
+  ],
+  "version": 1
+}

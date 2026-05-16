@@ -1,0 +1,36 @@
+# ===== Microsoft Agent Framework (preview — install with --pre) =====
+agent-framework
+agent-framework-foundry
+agent-framework-azure-ai
+agent-framework-foundry-hosting
+agent-framework-openai
+
+# ===== Azure SDKs =====
+azure-identity>=1.16
+azure-ai-projects
+azure-ai-agents
+azure-ai-evaluation>=1.0.0,<2.0.0
+azure-search-documents
+openai
+azure-eventgrid
+azure-monitor-opentelemetry
+# Used by data/load_to_fabric_lakehouse.py to upload analytics CSVs to OneLake
+azure-storage-file-datalake>=12.14.0
+
+# ===== Backend =====
+fastapi
+uvicorn[standard]
+sse-starlette
+httpx
+pydantic
+python-dotenv
+pyyaml
+
+# ===== Local data path (DuckDB fallback when Databricks isn't configured) =====
+duckdb
+pandas
+numpy
+pyarrow
+
+# ===== Eval helpers =====
+jsonlines
